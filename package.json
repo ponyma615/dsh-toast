@@ -1,0 +1,42 @@
+{
+  "name": "@local/dsh-win-toast",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows native toast notifications for DeepSeek Harness: reply to finished turns and decide approval requests from the notification.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "host",
+    "shared",
+    "helper/bin/dsh-toast-helper.exe",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "icon.svg",
+    "icon.png"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-approval"
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# build intermediates
+helper/obj/
+helper/bin/Debug/
+helper/bin/Release/
+*.pdb
+
+# dependencies and local state
+node_modules/
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

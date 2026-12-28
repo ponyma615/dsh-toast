@@ -1,0 +1,14 @@
+- insert:
+    - id: win-toast
+      name: '@local/dsh-win-toast'
+      config:
+        enabled: true
+        completion:
+          notifyOn: [completed, error, max-tokens]
+        reply:
+          mode: queue
+          placeholder: Reply to DSH
+          buttonLabel: Reply
+        approval:
+          allowLabel: 允许一次
+          rejectLabel: 拒绝
