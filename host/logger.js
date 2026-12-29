@@ -4,7 +4,10 @@ import path from 'node:path'
 
 /** Small rotating file logger; never receives reply text or approval reasons. */
 export function createLogger(name) {
-  const directory = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-win-toast')
+  const platformDirectory = process.platform === 'darwin'
+    ? path.join(os.homedir(), 'Library', 'Logs', 'dsh-mac-toast')
+    : path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-win-toast')
+  const directory = process.env.DSH_TOAST_LOG_DIR || platformDirectory
   const file = path.join(directory, 'toast.log')
   const maxBytes = 1024 * 1024
 

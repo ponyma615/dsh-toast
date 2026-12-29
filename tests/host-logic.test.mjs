@@ -14,12 +14,19 @@ test('config defaults and invalid values fall back safely', () => {
   assert.deepEqual(config.completion.notifyOn, ['completed', 'error', 'max-tokens'])
   assert.equal(config.reply.mode, 'queue')
   assert.equal(config.helper.aumid, 'Local.DshWinToast')
+  assert.equal(config.helper.targetBundleId, 'com.deepseek.dsh')
   assert.equal(config.completion.suppressWhenForeground, true)
   assert.equal(config.approval.suppressWhenForeground, false)
-  const custom = normalizeConfig({ reply: { mode: 'steer', maxChars: 5 }, completion: { notifyOn: ['bogus'] } })
+  const custom = normalizeConfig({
+    reply: { mode: 'steer', maxChars: 5 },
+    completion: { notifyOn: ['bogus', 'interrupted'] },
+    helper: { targetBundleId: 'example.dsh-preview' },
+  })
   assert.equal(custom.reply.mode, 'steer')
   assert.equal(custom.reply.maxChars, 5)
-  assert.deepEqual(custom.completion.notifyOn, ['completed', 'error', 'max-tokens'])
+  assert.deepEqual(custom.completion.notifyOn, ['interrupted'])
+  assert.equal(custom.helper.targetBundleId, 'example.dsh-preview')
+  assert.equal(custom.helper.aumid, 'Local.DshWinToast')
 })
 
 test('tracker collects last assistant text of the ending turn only', () => {
@@ -108,6 +115,16 @@ test('error completions surface the failure message and are truncated', () => {
   assert.ok(Array.from(toast.body).length <= 61)
   assert.ok(toast.body.endsWith('…'))
   assert.equal(compactText('a\n\nb', 40), 'a b')
+})
+
+test('interrupted and forked turns use readable fallback copy when allowed', () => {
+  const config = normalizeConfig({ completion: { notifyOn: ['interrupted', 'forked'] } })
+  for (const [reasonKind, expected] of [['interrupted', '已中断'], ['forked', '已分叉']]) {
+    const toast = buildCompletionToast({
+      title: 't', text: '', reasonKind, reason: { kind: reasonKind }, config,
+    })
+    assert.equal(toast.body, expected)
+  }
 })
 
 test('reply is delivered through sessionController.prompt with a fresh request id', async () => {

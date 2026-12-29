@@ -1,22 +1,13 @@
 import crypto from 'node:crypto'
-import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { HelperClient } from './helper-client.js'
 import { createLogger } from './logger.js'
 import { normalizeConfig } from './config.js'
 import { CompletionTracker, buildCompletionToast } from './completion.js'
 import { dispatchReply } from './reply.js'
 import { ApprovalBridge } from './approval-bridge.js'
+import { createPlatform } from './platform.js'
 
-const HERE = path.dirname(fileURLToPath(import.meta.url))
-const PACKAGE_ROOT = path.resolve(HERE, '..')
-const HELPER_SOURCE = path.join(PACKAGE_ROOT, 'helper', 'bin', 'dsh-toast-helper.exe')
-const ICON_SOURCE = path.join(PACKAGE_ROOT, 'icon.png')
-const DATA_DIR = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-win-toast')
-const RUNTIME_HELPER = path.join(DATA_DIR, 'bin', 'dsh-toast-helper.exe')
-const RUNTIME_ICON = path.join(DATA_DIR, 'icon.png')
 const RESTART_DELAYS = [1000, 3000, 10000, 30000, 60000, 60000, 120000, 300000]
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,80}$/
 
@@ -29,57 +20,20 @@ function capped(value, max) {
   return chars.length > max ? `${chars.slice(0, Math.max(0, max - 1)).join('')}…` : chars.join('')
 }
 
-function sleepSync(ms) {
-  try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) } catch {}
-}
-
 /**
- * Run the helper from LOCALAPPDATA instead of the package path. In this environment executables
- * living under the workspace receive a restricted token (registry and Start Menu writes fail),
- * while a copy under LOCALAPPDATA runs with the normal user token.
- */
-function deployRuntime(log) {
-  try {
-    fs.mkdirSync(path.join(DATA_DIR, 'bin'), { recursive: true })
-    const source = fs.readFileSync(HELPER_SOURCE)
-    let same = false
-    try { same = fs.readFileSync(RUNTIME_HELPER).equals(source) } catch {}
-    if (!same) {
-      for (let attempt = 0; attempt < 10; attempt++) {
-        try {
-          fs.writeFileSync(RUNTIME_HELPER, source)
-          same = true
-          break
-        } catch (error) {
-          if (attempt === 9) log.warn(`helper deploy failed: ${String(error?.message ?? error).slice(0, 160)}`)
-          else sleepSync(200)
-        }
-      }
-    }
-    try {
-      const icon = fs.readFileSync(ICON_SOURCE)
-      let iconSame = false
-      try { iconSame = fs.readFileSync(RUNTIME_ICON).equals(icon) } catch {}
-      if (!iconSame) fs.writeFileSync(RUNTIME_ICON, icon)
-    } catch (error) {
-      log.warn(`icon deploy failed: ${String(error?.message ?? error).slice(0, 160)}`)
-    }
-    if (same) return RUNTIME_HELPER
-    if (fs.existsSync(RUNTIME_HELPER)) return RUNTIME_HELPER
-  } catch (error) {
-    log.warn(`helper deploy failed: ${String(error?.message ?? error).slice(0, 160)}`)
-  }
-  return HELPER_SOURCE
-}
-
-/**
- * Host half: observe completed turns, forward completion/approval toasts to the helper,
- * deliver replies through `ctx.sessionController.prompt`, and serve the loopback approval bridge.
+ * Host half: observe completed turns, forward completion/approval notifications to the
+ * platform-specific native helper, deliver replies through `ctx.sessionController.prompt`,
+ * and serve the loopback approval bridge.
  */
 export function applyHost(ctx, rawConfig) {
   const config = normalizeConfig(rawConfig)
   if (!config.enabled) return
   const log = createLogger('host')
+  const adapter = createPlatform()
+  if (adapter === null) {
+    log.warn(`unsupported platform: ${process.platform}; native notifications are unavailable`)
+    return
+  }
   const tracker = new CompletionTracker()
   const replyAbort = new AbortController()
   const state = { toasts: new Map(), bySession: new Map(), approvals: new Map() }
@@ -89,7 +43,8 @@ export function applyHost(ctx, rawConfig) {
   let restartTimer = null
   let disposed = false
   let bridge = null
-  const helperPath = deployRuntime(log)
+  let clientCheck = null
+  const helperPath = adapter.prepare(log)
 
   function showNotice(title, body) {
     if (disposed || helper === null) return
@@ -277,12 +232,20 @@ export function applyHost(ctx, rawConfig) {
         signal: replyAbort.signal,
         log,
         showNotice,
+      }).catch((error) => {
+        log.warn(`reply dispatch failed session=${entry.sessionId}: ${String(error?.message ?? error).slice(0, 200)}`)
       })
     }
   }
 
   function onHelperMessage(message) {
     if (message === null || typeof message !== 'object') return
+    if (message.type === 'shown') {
+      const id = typeof message.id === 'string' ? message.id : ''
+      const entry = state.toasts.get(id)
+      if (entry !== undefined) log.info(`native notification accepted kind=${entry.kind}`)
+      return
+    }
     if (message.type === 'activated') {
       const id = typeof message.id === 'string' ? message.id : ''
       const entry = state.toasts.get(id)
@@ -312,7 +275,8 @@ export function applyHost(ctx, rawConfig) {
       return
     }
     if (message.type === 'error') {
-      log.warn(`helper error code=${String(message.code ?? 'unknown')} message=${String(message.message ?? '').slice(0, 200)}`)
+      const code = String(message.code ?? 'unknown')
+      log.warn(`helper error code=${code} message=${String(message.message ?? '').slice(0, 200)}`)
       const id = typeof message.id === 'string' ? message.id : ''
       if (id.length === 0) return
       const entry = state.toasts.get(id)
@@ -322,15 +286,21 @@ export function applyHost(ctx, rawConfig) {
       if (entry.kind === 'approval') {
         const approval = state.approvals.get(entry.approvalToken)
         if (approval !== undefined && approval.state === 'pending') {
-          approval.state = 'lost'
-          if (approval.timer !== null) {
-            clearTimeout(approval.timer)
-            approval.timer = null
+          if (adapter.isPermanentNotificationError(code)) {
+            // The OS denied notification permission (or rejected this notification permanently).
+            // Stop the Client from retrying the same request in a tight loop.
+            setApprovalTerminal(entry.approvalToken, 'unavailable')
+          } else {
+            approval.state = 'lost'
+            if (approval.timer !== null) {
+              clearTimeout(approval.timer)
+              approval.timer = null
+            }
+            approval.cleanupTimer = setTimeout(() => {
+              if (state.approvals.get(entry.approvalToken) === approval) state.approvals.delete(entry.approvalToken)
+            }, 60_000)
+            approval.cleanupTimer.unref?.()
           }
-          approval.cleanupTimer = setTimeout(() => {
-            if (state.approvals.get(entry.approvalToken) === approval) state.approvals.delete(entry.approvalToken)
-          }, 60_000)
-          approval.cleanupTimer.unref?.()
         }
       }
     }
@@ -361,13 +331,19 @@ export function applyHost(ctx, rawConfig) {
   function startHelper() {
     if (disposed) return
     helperStatus = 'starting'
-    const client = new HelperClient({ exePath: helperPath, aumid: config.helper.aumid, log })
+    const client = new HelperClient({
+      executablePath: helperPath,
+      args: adapter.helperArgs(config),
+      log,
+    })
     helper = client
     client.on('ready', (info) => {
       if (helper !== client) return
       helperStatus = 'ready'
       restartAttempt = 0
-      log.info(`helper ready pid=${info.pid} aumid=${info.aumid}`)
+      log.info(`helper ready ${adapter.readyLog(info)}`)
+      const warning = adapter.readyWarning(info)
+      if (warning !== null) log.warn(warning)
       for (const [token, approval] of state.approvals) {
         if (approval.state !== 'pending' || state.toasts.has(approval.id) || approval.deadline <= Date.now()) continue
         const shown = client.show(approval.id, { ...approval.toast, expiresAt: approval.deadline })
@@ -417,9 +393,24 @@ export function applyHost(ctx, rawConfig) {
       if (!ok) log.warn('approval bridge unavailable; completion toasts still work')
     })
     if (config.helper.autoStart) startHelper()
+    clientCheck = setTimeout(() => {
+      if (disposed || typeof ctx.get !== 'function') return
+      try {
+        const graph = ctx.get('clientModules')?.graph?.()
+        const row = Array.isArray(graph?.entries)
+          ? graph.entries.find(entry => entry?.id === '@local/dsh-win-toast')
+          : undefined
+        if (row !== undefined) log.info(`client module registered in boot graph url=${String(row.url).slice(0, 120)}`)
+        else log.warn('client module missing from the composed boot graph')
+      } catch (error) {
+        log.warn(`client module graph unavailable: ${String(error?.message ?? error).slice(0, 160)}`)
+      }
+    }, 500)
+    clientCheck.unref?.()
 
     return () => {
       disposed = true
+      if (clientCheck !== null) clearTimeout(clientCheck)
       offSession()
       if (restartTimer !== null) clearTimeout(restartTimer)
       for (const approval of state.approvals.values()) {
@@ -433,5 +424,5 @@ export function applyHost(ctx, rawConfig) {
       state.bySession.clear()
       state.approvals.clear()
     }
-  }, 'win-toast: native toast service')
+  }, 'toast: native notification service')
 }

@@ -187,7 +187,7 @@ window.__ModuleLoader__.load({
               }
               return
             }
-            if (state === 'dismissed' || state === 'expired') {
+            if (state === 'dismissed' || state === 'expired' || state === 'unavailable') {
               entry.state = 'inactive'
               return
             }

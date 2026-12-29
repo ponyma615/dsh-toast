@@ -113,3 +113,38 @@ test('non-approval pending interactions are ignored', async () => {
   assert.equal(BRIDGE_TOKEN.length, 32)
   assert.equal(typeof BRIDGE_TOKEN_HEADER, 'string')
 })
+
+test('client stops polling when the Host reports notifications are unavailable', async () => {
+  const states = new Map()
+  const log = { info() {}, warn() {}, error() {} }
+  const bridge = new ApprovalBridge({
+    log,
+    token: testToken,
+    getHelperStatus: () => 'ready',
+    onRegister: (body) => {
+      states.set(body.token, 'unavailable')
+      return { status: 200, body: { ok: true } }
+    },
+    onPoll: token => states.get(token) ?? null,
+    onCancel: token => { states.delete(token) },
+  })
+  assert.equal(await bridge.start(), true)
+  try {
+    const ui = makeUiSession()
+    let disposer = () => {}
+    const plugin = definition.factory()
+    plugin.apply({ uiSession: ui, effect: (fn) => { disposer = fn() } })
+    const pending = {
+      kind: 'approval', key: 'approval:3', answerable: true, toolName: 'Bash', sessionId: 'session-3',
+      async answer() { throw new Error('must not answer') },
+    }
+    ui.set([['session-3', pending]])
+    await waitFor(() => states.size === 1)
+    await new Promise(resolve => setTimeout(resolve, 900))
+    assert.equal(states.size, 1)
+    assert.equal(pending.answerable, true)
+    disposer()
+  } finally {
+    bridge.close()
+  }
+})

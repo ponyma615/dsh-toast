@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Windows native toast notifications",
-    "description": "Shows native Windows toasts when a turn ends or an approval request is pending. Completion toasts include a reply box whose text is sent back to the same session as a new user message; approval toasts offer Allow once and Reject, which settle the same in-app approval card and DSH approval audit. Works only while DSH is running (approval toasts also need a DSH page loaded), on Windows 10/11. Turning the plugin off removes the toasts and leaves in-app behavior unchanged."
+    "title": "Native notifications (Windows & macOS)",
+    "description": "Shows native notifications when a turn ends or an approval request is pending: Windows toasts on Windows 10/11, and UserNotifications on macOS 12+ (allow DSH Mac Toast in System Settings on first run). Completion notifications include a reply box whose text is sent back to the same session as a new user message; approval notifications offer Allow once and Reject, which settle the same in-app approval card and DSH approval audit. Works only while DSH is running (approval notifications also need a DSH page loaded). Turning the plugin off removes the notifications and leaves in-app behavior unchanged."
   }
 }

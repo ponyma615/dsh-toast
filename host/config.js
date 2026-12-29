@@ -29,8 +29,13 @@ const DEFAULTS = {
   helper: {
     autoStart: true,
     aumid: 'Local.DshWinToast',
+    targetBundleId: 'com.deepseek.dsh',
   },
 }
+
+const NOTIFY_REASONS = [
+  'completed', 'error', 'max-tokens', 'aborted', 'blocked', 'interrupted', 'forked',
+]
 
 function record(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -61,7 +66,7 @@ export function normalizeConfig(raw) {
   const approval = record(root.approval)
   const helper = record(root.helper)
   const reasons = Array.isArray(completion.notifyOn)
-    ? completion.notifyOn.filter(value => typeof value === 'string' && ['completed', 'error', 'max-tokens', 'aborted', 'blocked'].includes(value))
+    ? completion.notifyOn.filter(value => typeof value === 'string' && NOTIFY_REASONS.includes(value))
     : DEFAULTS.completion.notifyOn
   return {
     enabled: flag(root.enabled, DEFAULTS.enabled),
@@ -93,8 +98,9 @@ export function normalizeConfig(raw) {
     helper: {
       autoStart: flag(helper.autoStart, DEFAULTS.helper.autoStart),
       aumid: text(helper.aumid, DEFAULTS.helper.aumid, 64),
+      targetBundleId: text(helper.targetBundleId, DEFAULTS.helper.targetBundleId, 128),
     },
   }
 }
 
-export { DEFAULTS }
+export { DEFAULTS, NOTIFY_REASONS }

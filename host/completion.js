@@ -5,6 +5,8 @@ const STATUS = {
   'max-tokens': '已达到输出上限',
   aborted: '已取消',
   blocked: '已阻塞',
+  interrupted: '已中断',
+  forked: '已分叉',
 }
 
 function extractText(message) {

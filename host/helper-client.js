@@ -10,10 +10,10 @@ export class HelperClient extends EventEmitter {
   #status = 'stopped'
   #readyInfo = null
 
-  constructor({ exePath, aumid, log }) {
+  constructor({ executablePath, args = [], log }) {
     super()
-    this.exePath = exePath
-    this.aumid = aumid
+    this.executablePath = executablePath
+    this.args = Array.isArray(args) ? args.map(String) : []
     this.log = log
   }
 
@@ -25,15 +25,15 @@ export class HelperClient extends EventEmitter {
     this.#stopping = false
     this.#buffer = ''
     this.#readyInfo = null
-    if (!fs.existsSync(this.exePath)) {
+    if (!fs.existsSync(this.executablePath)) {
       this.#status = 'missing'
-      this.log.error(`helper executable missing: ${this.exePath}`)
+      this.log.error(`helper executable missing: ${this.executablePath}`)
       this.emit('unavailable', 'missing')
       return
     }
     let child
     try {
-      child = spawn(this.exePath, ['--aumid', this.aumid], {
+      child = spawn(this.executablePath, this.args, {
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'pipe'],
       })
