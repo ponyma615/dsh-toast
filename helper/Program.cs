@@ -139,6 +139,10 @@ internal static class Program
         {
             try { request.ExpiresAt = Convert.ToInt64(expiresValue); } catch { }
         }
+        if (toast.TryGetValue("suppressWhenForeground", out var suppressValue) && suppressValue is bool suppress)
+        {
+            request.SuppressWhenForeground = suppress;
+        }
         return request;
     }
 
@@ -163,6 +167,7 @@ internal sealed class ShowRequest
     public InputSpec? Input { get; set; }
     public List<ButtonSpec>? Buttons { get; set; }
     public long? ExpiresAt { get; set; }
+    public bool SuppressWhenForeground { get; set; }
 }
 
 internal sealed class InputSpec

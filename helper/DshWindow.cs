@@ -38,6 +38,8 @@ internal static class DshWindow
     private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT
@@ -112,5 +114,47 @@ internal static class DshWindow
             if (attached) AttachThreadInput(currentThread, foregroundThread, false);
         }
         return true;
+    }
+
+    /// <summary>
+    /// Whether the current foreground window belongs to DeepSeek Harness (the Desktop app
+    /// process family, or any window titled "DeepSeek Harness" such as the web UI in a browser).
+    /// </summary>
+    public static bool IsForeground()
+    {
+        try
+        {
+            var foreground = GetForegroundWindow();
+            if (foreground == IntPtr.Zero) return false;
+
+            uint pid;
+            GetWindowThreadProcessId(foreground, out pid);
+            if (pid != 0)
+            {
+                try
+                {
+                    using (var process = Process.GetProcessById((int)pid))
+                    {
+                        var name = process.ProcessName;
+                        if (name.IndexOf("DeepSeek", StringComparison.OrdinalIgnoreCase) >= 0
+                            || name.Equals("dsh", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return true;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            var length = GetWindowTextLength(foreground);
+            if (length > 0)
+            {
+                var title = new StringBuilder(length + 1);
+                GetWindowText(foreground, title, title.Capacity);
+                if (title.ToString().IndexOf("DeepSeek Harness", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+        }
+        catch { }
+        return false;
     }
 }

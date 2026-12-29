@@ -111,6 +111,7 @@ export function buildCompletionToast({ title, text, reasonKind, reason, config }
     group: 'dshwt',
     title: compactText(title, config.completion.maxTitleChars) || 'DSH 会话',
     body,
+    suppressWhenForeground: config.completion.suppressWhenForeground,
   }
   if (config.reply.enabled) {
     toast.input = { id: 'reply', placeholder: config.reply.placeholder }

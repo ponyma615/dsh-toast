@@ -157,7 +157,7 @@ export function applyHost(ctx, rawConfig) {
     }
     state.toasts.set(id, { kind: toast.kind, sessionId: session.id, createdAt: Date.now() })
     if (config.reply.enabled) state.bySession.set(session.id, id)
-    log.info(`completion toast shown session=${session.id} turn=${ended.turn} reason=${ended.reasonKind}`)
+    log.info(`completion turn ended session=${session.id} turn=${ended.turn} reason=${ended.reasonKind}; toast requested`)
   }
 
   function setApprovalTerminal(token, nextState) {
@@ -229,6 +229,7 @@ export function applyHost(ctx, rawConfig) {
         { id: 'reject', label: capped(config.approval.rejectLabel, 24) },
       ],
       expiresAt: deadline,
+      suppressWhenForeground: config.approval.suppressWhenForeground,
     }
     const shown = helper.show(id, toast)
     if (!shown) return { status: 503, body: { ok: false, error: 'helper-not-writable' } }
@@ -298,6 +299,16 @@ export function applyHost(ctx, rawConfig) {
       state.toasts.delete(id)
       if (entry.kind === 'completion' && state.bySession.get(entry.sessionId) === id) state.bySession.delete(entry.sessionId)
       if (entry.kind === 'approval') setApprovalTerminal(entry.approvalToken, 'dismissed')
+      return
+    }
+    if (message.type === 'suppressed') {
+      const id = typeof message.id === 'string' ? message.id : ''
+      const entry = state.toasts.get(id)
+      if (entry === undefined) return
+      state.toasts.delete(id)
+      if (entry.kind === 'completion' && state.bySession.get(entry.sessionId) === id) state.bySession.delete(entry.sessionId)
+      if (entry.kind === 'approval') setApprovalTerminal(entry.approvalToken, 'dismissed')
+      log.info(`toast suppressed because DSH is in the foreground (kind=${entry.kind})`)
       return
     }
     if (message.type === 'error') {

@@ -3,6 +3,7 @@
 Windows 原生 toast 通知 for DeepSeek Harness（DSH Desktop，0.4.x）。
 
 - 一轮运行结束时弹 **Windows 原生 toast**：标题是会话标题，正文是最终回复摘要；带输入框和 `Reply` 按钮，输入的内容作为该会话的新用户消息发回。
+- **DSH 在前台时不弹完成 toast**（`completion.suppressWhenForeground`，默认开启）：前台窗口属于 DeepSeek Harness（含标题带 `DeepSeek Harness` 的 DSH 网页界面）时只显示应用内结果，切到后台或最小化后才弹完成提醒。
 - 出现待审批请求时弹原生 toast：带「允许一次 / 拒绝」按钮，点击结果等价于在应用内审批卡片作答，仍走 DSH 的正式审批与审计。
 - 没有可见的伴侣窗口、托盘图标或悬浮层；只有一个无窗口的 helper 后台进程，由 Host 半启动并在插件卸载时关闭。
 
@@ -34,6 +35,7 @@ config:
     maxTitleChars: 64
     maxBodyChars: 400
     coalescePerSession: true
+    suppressWhenForeground: true    # DSH 在前台时不弹完成 toast
   reply:
     enabled: true
     mode: queue            # queue | steer
@@ -46,6 +48,7 @@ config:
     rejectLabel: 拒绝
     timeoutMs: 600000
     maxPending: 8
+    suppressWhenForeground: false   # 审批 toast 默认总是弹；设为 true 可同样抑制
   helper:
     autoStart: true
     aumid: Local.DshWinToast

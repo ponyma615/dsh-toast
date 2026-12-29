@@ -9,6 +9,7 @@ const DEFAULTS = {
     maxTitleChars: 64,
     maxBodyChars: 400,
     coalescePerSession: true,
+    suppressWhenForeground: true,
   },
   reply: {
     enabled: true,
@@ -23,6 +24,7 @@ const DEFAULTS = {
     rejectLabel: '拒绝',
     timeoutMs: 600_000,
     maxPending: 8,
+    suppressWhenForeground: false,
   },
   helper: {
     autoStart: true,
@@ -71,6 +73,7 @@ export function normalizeConfig(raw) {
       maxTitleChars: integer(completion.maxTitleChars, DEFAULTS.completion.maxTitleChars, 8, 120),
       maxBodyChars: integer(completion.maxBodyChars, DEFAULTS.completion.maxBodyChars, 40, 400),
       coalescePerSession: flag(completion.coalescePerSession, DEFAULTS.completion.coalescePerSession),
+      suppressWhenForeground: flag(completion.suppressWhenForeground, DEFAULTS.completion.suppressWhenForeground),
     },
     reply: {
       enabled: flag(reply.enabled, DEFAULTS.reply.enabled),
@@ -85,6 +88,7 @@ export function normalizeConfig(raw) {
       rejectLabel: text(approval.rejectLabel, DEFAULTS.approval.rejectLabel, 24),
       timeoutMs: integer(approval.timeoutMs, DEFAULTS.approval.timeoutMs, 5_000, 3_600_000),
       maxPending: integer(approval.maxPending, DEFAULTS.approval.maxPending, 1, 32),
+      suppressWhenForeground: flag(approval.suppressWhenForeground, DEFAULTS.approval.suppressWhenForeground),
     },
     helper: {
       autoStart: flag(helper.autoStart, DEFAULTS.helper.autoStart),

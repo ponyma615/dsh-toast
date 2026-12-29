@@ -1,4 +1,4 @@
-param([int]$Seconds = 120)
+param([int]$Seconds = 120, [switch]$SuppressWhenForeground)
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $env:LOCALAPPDATA 'dsh-win-toast\bin\dsh-toast-helper.exe'
 $log = Join-Path $env:TEMP 'dsh-win-toast-s1.log'
@@ -27,8 +27,9 @@ $outTask = $proc.StandardOutput.ReadLineAsync()
 $deadline = (Get-Date).AddSeconds($Seconds)
 $activated = $false
 $shown = $false
+$finishedEarly = $false
 
-while ((Get-Date) -lt $deadline) {
+while ((Get-Date) -lt $deadline -and -not $finishedEarly) {
   if ($outTask.Wait(150)) {
     $line = $outTask.Result
     if ($null -eq $line) { break }
@@ -48,6 +49,7 @@ while ((Get-Date) -lt $deadline) {
           body = 'Type a reply, then click Reply. This checks native toast input and activation.'
           input = @{ id = 'reply'; placeholder = 'Reply to DSH' }
           buttons = @(@{ id = 'reply'; label = 'Reply'; inputId = 'reply' })
+          suppressWhenForeground = [bool]$SuppressWhenForeground
         }
       }
       $json = $toast | ConvertTo-Json -Depth 8 -Compress
@@ -56,6 +58,8 @@ while ((Get-Date) -lt $deadline) {
       Write-Log "SHOW sent id=$id"
     }
     if ($m -and $m.type -eq 'shown') { $shown = $true; Write-Log "SHOWN id=$($m.id)" }
+    if ($m -and $m.type -eq 'suppressed') { Write-Log "SUPPRESSED id=$($m.id)"; $finishedEarly = $true }
+    if ($SuppressWhenForeground -and $m -and $m.type -eq 'shown') { $finishedEarly = $true }
     if ($m -and $m.type -eq 'activated') {
       $activated = $true
       Write-Log "ACTIVATED action=$($m.action) input=$($m.input)"

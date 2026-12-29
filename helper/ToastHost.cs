@@ -46,6 +46,11 @@ internal sealed class ToastHost
 
     public void Show(ShowRequest request, string id)
     {
+        if (request.SuppressWhenForeground && DshWindow.IsForeground())
+        {
+            Program.Send(new { v = 1, type = "suppressed", id });
+            return;
+        }
         var document = new XmlDocument();
         document.LoadXml(ToastXml.Build(request));
         var notification = new ToastNotification(document)
