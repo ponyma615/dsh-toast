@@ -2,7 +2,7 @@ using System;
 using System.Security;
 using System.Text;
 
-namespace DshWinToast;
+namespace DshToast;
 
 internal static class ToastXml
 {

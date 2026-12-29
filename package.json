@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-win-toast",
+  "name": "@local/dsh-toast",
   "version": "1.0.0",
   "private": true,
   "description": "Native Windows and macOS notifications for DeepSeek Harness: reply to finished turns and decide approval requests from the notification.",

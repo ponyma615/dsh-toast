@@ -1,9 +1,9 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-win-toast',
+  id: '@local/dsh-toast',
   factory() {
     // Kept in sync with shared/bridge-constants.js (tools/gen-bridge-token.mjs rewrites both).
     const TOKEN = '8d6b412deab84af082b2fb20bee256db'
-    const TOKEN_HEADER = 'x-dsh-win-toast-token'
+    const TOKEN_HEADER = 'x-dsh-toast-token'
     const PORT_MIN = 43117
     const PORT_MAX = 43127
     const POLL_MS = 400
@@ -316,7 +316,7 @@ window.__ModuleLoader__.load({
             }
             entries.clear()
           }
-        }, 'win-toast: approval toast observer')
+        }, 'dsh-toast: approval toast observer')
       },
     }
   },

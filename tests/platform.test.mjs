@@ -19,8 +19,8 @@ test('each platform passes only its own helper arguments', () => {
 
 test('platform readiness messages preserve the Windows contract and describe macOS authorization', () => {
   assert.equal(
-    windowsPlatform.readyLog({ pid: 123, aumid: 'Local.DshWinToast', setting: 'Enabled' }),
-    'pid=123 aumid=Local.DshWinToast setting=Enabled',
+    windowsPlatform.readyLog({ pid: 123, aumid: 'Local.DshToast', setting: 'Enabled' }),
+    'pid=123 aumid=Local.DshToast setting=Enabled',
   )
   assert.equal(
     windowsPlatform.readyWarning({ setting: 'Enabled' }),

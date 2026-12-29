@@ -3,7 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace DshWinToast;
+namespace DshToast;
 
 /// <summary>
 /// Registers a per-user AppUserModelID for this helper: a Start Menu shortcut carrying
@@ -12,7 +12,7 @@ namespace DshWinToast;
 /// </summary>
 internal static class AppRegistration
 {
-    public const string DefaultAumid = "Local.DshWinToast";
+    public const string DefaultAumid = "Local.DshToast";
     public const string DisplayName = "DeepSeek Harness";
 
     public static void EnsureRegistered(string aumid, string exePath)
@@ -33,7 +33,7 @@ internal static class AppRegistration
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine($"dsh-win-toast helper: shortcut registration failed: {error.Message}");
+            Console.Error.WriteLine($"dsh-toast helper: shortcut registration failed: {error.Message}");
         }
         try
         {
@@ -45,7 +45,7 @@ internal static class AppRegistration
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine($"dsh-win-toast helper: AUMID registration failed: {error.Message}");
+            Console.Error.WriteLine($"dsh-toast helper: AUMID registration failed: {error.Message}");
         }
         try { SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero); } catch { }
     }

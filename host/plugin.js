@@ -398,7 +398,7 @@ export function applyHost(ctx, rawConfig) {
       try {
         const graph = ctx.get('clientModules')?.graph?.()
         const row = Array.isArray(graph?.entries)
-          ? graph.entries.find(entry => entry?.id === '@local/dsh-win-toast')
+          ? graph.entries.find(entry => entry?.id === '@local/dsh-toast')
           : undefined
         if (row !== undefined) log.info(`client module registered in boot graph url=${String(row.url).slice(0, 120)}`)
         else log.warn('client module missing from the composed boot graph')

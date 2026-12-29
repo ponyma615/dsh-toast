@@ -1,7 +1,7 @@
 param([int]$Seconds = 120, [switch]$SuppressWhenForeground)
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $env:LOCALAPPDATA 'dsh-win-toast\bin\dsh-toast-helper.exe'
-$log = Join-Path $env:TEMP 'dsh-win-toast-s1.log'
+$exe = Join-Path $env:LOCALAPPDATA 'dsh-toast\bin\dsh-toast-helper.exe'
+$log = Join-Path $env:TEMP 'dsh-toast-s1.log'
 Set-Content -Path $log -Value '' -Encoding UTF8
 
 function Write-Log([string]$text) {
@@ -11,7 +11,7 @@ function Write-Log([string]$text) {
 
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $exe
-$psi.Arguments = ''
+$psi.Arguments = '--aumid Local.DshToast'
 $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true
 $psi.RedirectStandardInput = $true

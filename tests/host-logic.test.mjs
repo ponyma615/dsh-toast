@@ -13,7 +13,7 @@ test('config defaults and invalid values fall back safely', () => {
   assert.equal(config.enabled, true)
   assert.deepEqual(config.completion.notifyOn, ['completed', 'error', 'max-tokens'])
   assert.equal(config.reply.mode, 'queue')
-  assert.equal(config.helper.aumid, 'Local.DshWinToast')
+  assert.equal(config.helper.aumid, 'Local.DshToast')
   assert.equal(config.helper.targetBundleId, 'com.deepseek.dsh')
   assert.equal(config.completion.suppressWhenForeground, true)
   assert.equal(config.approval.suppressWhenForeground, false)
@@ -26,7 +26,7 @@ test('config defaults and invalid values fall back safely', () => {
   assert.equal(custom.reply.maxChars, 5)
   assert.deepEqual(custom.completion.notifyOn, ['interrupted'])
   assert.equal(custom.helper.targetBundleId, 'example.dsh-preview')
-  assert.equal(custom.helper.aumid, 'Local.DshWinToast')
+  assert.equal(custom.helper.aumid, 'Local.DshToast')
 })
 
 test('tracker collects last assistant text of the ending turn only', () => {

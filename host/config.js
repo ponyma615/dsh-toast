@@ -28,7 +28,7 @@ const DEFAULTS = {
   },
   helper: {
     autoStart: true,
-    aumid: 'Local.DshWinToast',
+    aumid: 'Local.DshToast',
     targetBundleId: 'com.deepseek.dsh',
   },
 }

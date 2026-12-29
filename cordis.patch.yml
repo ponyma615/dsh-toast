@@ -1,6 +1,6 @@
 - insert:
-    - id: win-toast
-      name: '@local/dsh-win-toast'
+    - id: dsh-toast
+      name: '@local/dsh-toast'
       config:
         enabled: true
         completion:

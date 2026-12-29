@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace DshWinToast;
+namespace DshToast;
 
 /// <summary>
 /// Brings the running DeepSeek Harness main window to the foreground when the user clicks

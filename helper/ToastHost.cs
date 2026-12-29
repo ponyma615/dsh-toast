@@ -7,7 +7,7 @@ using Windows.ApplicationModel.Activation;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 
-namespace DshWinToast;
+namespace DshToast;
 
 internal sealed class ActiveToast
 {
@@ -126,7 +126,7 @@ internal sealed class ToastHost
                 }
                 catch (Exception error)
                 {
-                    Console.Error.WriteLine($"dsh-win-toast helper: could not read input: {error}");
+                    Console.Error.WriteLine($"dsh-toast helper: could not read input: {error}");
                 }
             }
         }
@@ -144,12 +144,12 @@ internal sealed class ToastHost
             {
                 if (!DshWindow.Activate())
                 {
-                    Console.Error.WriteLine("dsh-win-toast helper: no DeepSeek Harness window found to activate");
+                    Console.Error.WriteLine("dsh-toast helper: no DeepSeek Harness window found to activate");
                 }
             }
             catch (Exception error)
             {
-                Console.Error.WriteLine($"dsh-win-toast helper: could not activate DeepSeek Harness: {error.Message}");
+                Console.Error.WriteLine($"dsh-toast helper: could not activate DeepSeek Harness: {error.Message}");
             }
         }
     }
@@ -213,7 +213,7 @@ internal sealed class ToastHost
             // 0x80070490 (element not found) is expected after the user activated the toast.
             if (error.HResult != unchecked((int)0x80070490))
             {
-                Console.Error.WriteLine($"dsh-win-toast helper: could not remove toast: {error.Message}");
+                Console.Error.WriteLine($"dsh-toast helper: could not remove toast: {error.Message}");
             }
         }
     }

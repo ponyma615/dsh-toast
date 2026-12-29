@@ -5,7 +5,7 @@ using System.IO;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace DshWinToast;
+namespace DshToast;
 
 internal static class Program
 {
@@ -54,7 +54,7 @@ internal static class Program
                 }
                 catch (Exception error)
                 {
-                    Console.Error.WriteLine($"dsh-win-toast helper: {error}");
+                    Console.Error.WriteLine($"dsh-toast helper: {error}");
                     Send(new { v = 1, type = "error", code = "bad-message", message = error.Message });
                 }
             }
@@ -63,7 +63,7 @@ internal static class Program
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine($"dsh-win-toast helper fatal: {error}");
+            Console.Error.WriteLine($"dsh-toast helper fatal: {error}");
             Send(new { v = 1, type = "error", code = "fatal", message = error.Message });
             return 1;
         }
@@ -96,7 +96,7 @@ internal static class Program
                 host.ClearAll();
                 break;
             default:
-                Console.Error.WriteLine($"dsh-win-toast helper: unknown message type {type}");
+                Console.Error.WriteLine($"dsh-toast helper: unknown message type {type}");
                 break;
         }
     }

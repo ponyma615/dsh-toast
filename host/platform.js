@@ -12,7 +12,7 @@ const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const WINDOWS_HELPER_SOURCE = path.join(PACKAGE_ROOT, 'helper', 'bin', 'dsh-toast-helper.exe')
 const WINDOWS_ICON_SOURCE = path.join(PACKAGE_ROOT, 'icon.png')
 const WINDOWS_DATA_DIR = path.join(
-  process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-win-toast',
+  process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-toast',
 )
 const WINDOWS_RUNTIME_HELPER = path.join(WINDOWS_DATA_DIR, 'bin', 'dsh-toast-helper.exe')
 const WINDOWS_RUNTIME_ICON = path.join(WINDOWS_DATA_DIR, 'icon.png')
